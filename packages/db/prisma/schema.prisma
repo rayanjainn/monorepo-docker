@@ -1,8 +1,4 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
-// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
-// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+// Prisma schema for real-time messaging application
 
 generator client {
   provider = "prisma-client-js"
@@ -14,16 +10,50 @@ datasource db {
 }
 
 model User {
-  id   String  @id @default(uuid())
-  username String
-  password String
-  todos Todo[]
+  id        String   @id @default(uuid())
+  username  String   @unique
+  password  String
+  avatar    String?
+  createdAt DateTime @default(now())
+
+  sentMessages     Message[]
+  chatParticipants ChatParticipant[]
 }
 
-model Todo {
-  id String @id @default(uuid())
-  title String
-  isComplete Boolean @default(false)
-  userId String
-  user User @relation(fields: [userId], references: [id])
+model Chat {
+  id        String   @id @default(uuid())
+  name      String?
+  type      ChatType @default(DIRECT)
+  createdAt DateTime @default(now())
+
+  messages     Message[]
+  participants ChatParticipant[]
+}
+
+model ChatParticipant {
+  id       String   @id @default(uuid())
+  userId   String
+  chatId   String
+  joinedAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  chat Chat @relation(fields: [chatId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, chatId])
+}
+
+model Message {
+  id        String   @id @default(uuid())
+  content   String
+  chatId    String
+  senderId  String
+  createdAt DateTime @default(now())
+
+  chat   Chat @relation(fields: [chatId], references: [id], onDelete: Cascade)
+  sender User @relation(fields: [senderId], references: [id], onDelete: Cascade)
+}
+
+enum ChatType {
+  DIRECT
+  GROUP
 }

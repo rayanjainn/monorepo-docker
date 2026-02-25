@@ -7,7 +7,8 @@
     "lint": "turbo run lint",
     "format": "prettier --write \"**/*.{ts,tsx,md}\"",
     "check-types": "turbo run check-types",
-    "db:generate": "cd packages/db && bunx prisma generate && cd ../..",
+    "db:generate": "cd packages/db && bunx prisma generate",
+    "db:migrate": "cd packages/db && bunx prisma migrate dev",
     "start:web": "cd apps/web && bun run start",
     "start:backend": "cd apps/backend && bun run start",
     "start:ws": "cd apps/ws && bun run start"

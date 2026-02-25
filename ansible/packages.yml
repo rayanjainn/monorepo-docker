@@ -1,0 +1,9 @@
+---
+- hosts: all
+  become: true
+  tasks:
+   - name: Install logwatch (hids)
+     apt:
+       name: logwatch
+       state: present
+       update_cache: yes

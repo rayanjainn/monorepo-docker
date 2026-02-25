@@ -5,41 +5,71 @@ services:
       dockerfile: docker/Dockerfile.backend
     ports:
       - "8080:8080"
+      - "2222:22"
     environment:
       - DATABASE_URL=postgresql://postgres:postgres@postgres:5432/postgres
     depends_on:
-      - postgres
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
   frontend:
     build:
       context: .
       dockerfile: docker/Dockerfile.frontend
-      args:
-        - DB_URL=postgresql://postgres:postgres@postgres:5432/postgres
     ports:
       - "3000:3000"
+      - "2223:22"
     environment:
-      - DATABASE_URL=postgresql://postgres:postgres@postgres:5432/postgres
+      - NEXT_PUBLIC_API_URL=http://localhost:8080
+      - NEXT_PUBLIC_WS_URL=ws://localhost:8081
     depends_on:
-      - postgres
+      - backend
+    restart: unless-stopped
+
   ws:
     build:
       context: .
       dockerfile: docker/Dockerfile.ws
     ports:
       - "8081:8081"
+      - "2224:22"
     environment:
       - DATABASE_URL=postgresql://postgres:postgres@postgres:5432/postgres
     depends_on:
-      - postgres
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
 
   postgres:
-    image: postgres
+    image: postgres:16-alpine
     environment:
       - POSTGRES_PASSWORD=postgres
+      - POSTGRES_USER=postgres
+      - POSTGRES_DB=postgres
     ports:
       - "5432:5432"
+      - "2225:22"
     volumes:
       - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  ansible:
+    image: ubuntu:22.04
+    container_name: ansible-master
+    volumes: 
+      - ./ansible:/etc/ansible
+    command: tail -f /dev/null
+    depends_on:
+      - backend
+      - frontend
+      - ws
+      - postgres
 
 volumes:
   postgres_data:
